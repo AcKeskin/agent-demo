@@ -2,7 +2,7 @@ import type { Tool } from "../agent/types.ts";
 import type { GitHub } from "./github.ts";
 
 /** The agent's tools. All read-only, all limited to public data or text Ali Can approved. */
-export function createTools(github: GitHub, privateSummary: string): Tool[] {
+export function createTools(github: GitHub, privateSummary: string, sideProjects: string): Tool[] {
   return [
     {
       spec: {
@@ -63,6 +63,15 @@ export function createTools(github: GitHub, privateSummary: string): Tool[] {
         input_schema: { type: "object", properties: {} },
       },
       run: async () => privateSummary || "No summary available.",
+    },
+    {
+      spec: {
+        name: "get_side_projects",
+        description:
+          "Ali Can's side projects outside his job: published Obsidian plugins, Minecraft mods on CurseForge, and private side projects, as text he reviewed. Has no download counts.",
+        input_schema: { type: "object", properties: {} },
+      },
+      run: async () => sideProjects || "No side projects listed.",
     },
   ];
 }

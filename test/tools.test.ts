@@ -3,9 +3,9 @@ import { GitHub } from "../src/tools/github.ts";
 import { cleanMarkdown, createTools } from "../src/tools/index.ts";
 import { fakeGitHub } from "./helpers.ts";
 
-function tools(routes: Record<string, unknown> = {}, summary = "Works on XR.") {
+function tools(routes: Record<string, unknown> = {}, summary = "Works on XR.", side = "Makes mods.") {
   const gh = new GitHub({ owner: "AcKeskin", fetch: fakeGitHub(routes).fetch });
-  return Object.fromEntries(createTools(gh, summary).map((t) => [t.spec.name, t]));
+  return Object.fromEntries(createTools(gh, summary, side).map((t) => [t.spec.name, t]));
 }
 
 describe("tools", () => {
@@ -25,6 +25,11 @@ describe("tools", () => {
   it("get_private_work_summary returns the reviewed text only", async () => {
     expect(await tools().get_private_work_summary!.run({})).toBe("Works on XR.");
     expect(await tools({}, "").get_private_work_summary!.run({})).toBe("No summary available.");
+  });
+
+  it("get_side_projects returns the reviewed text only", async () => {
+    expect(await tools().get_side_projects!.run({})).toBe("Makes mods.");
+    expect(await tools({}, "x", "").get_side_projects!.run({})).toBe("No side projects listed.");
   });
 
   it("every tool has a valid object schema", () => {

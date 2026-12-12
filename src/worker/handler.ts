@@ -16,6 +16,7 @@ export type AskResponse = AgentResult;
 
 export interface HandlerDeps {
   privateSummary: string;
+  sideProjects: string;
   /** Overrides fetch for Claude and GitHub. Used by tests. */
   fetch?: typeof fetch;
   /** Overrides the model. Used by tests. */
@@ -73,7 +74,7 @@ export function createHandler(deps: HandlerDeps) {
     try {
       const result = await runAgent(question, {
         llm,
-        tools: createTools(github, deps.privateSummary),
+        tools: createTools(github, deps.privateSummary, deps.sideProjects),
         system: SYSTEM_PROMPT,
         maxTurns: MAX_TURNS,
       });

@@ -32,6 +32,7 @@ The loop is in `src/agent/loop.ts`: ask the model, run the tools it asks for, se
 | `get_languages` | A repo's languages in percent |
 | `get_recent_commits` | Last 1 to 10 commit messages |
 | `get_private_work_summary` | Text about my day job and private repos that I reviewed |
+| `get_side_projects` | Text I reviewed about my Obsidian plugins, Minecraft mods and private side projects |
 
 All tools are read-only. The agent only sees the repos in `ALLOWED_REPOS` (`wrangler.toml`), and every repo argument is checked against that list, so it can't be pointed at other accounts, private repos or repos I left out.
 
@@ -43,7 +44,7 @@ The live agent never sees a private repo or a token with private access. Instead
 2. It writes `data/private-repos.draft.md`, which git ignores.
 3. I edit it, then rename it to `data/private-repos.md`. Only reviewed files in `data/` are bundled.
 
-`data/hololight.md` was written the same way from a work-history export.
+`data/hololight.md` was written the same way from a work-history export. `data/side-projects.md` feeds `get_side_projects` instead.
 
 ## Cost and abuse controls
 

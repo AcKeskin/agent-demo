@@ -17,7 +17,7 @@ function ask(body: unknown, headers: Record<string, string> = { origin: ORIGIN }
 describe("worker handler", () => {
   it("runs the agent with GitHub tools and returns the trace", async () => {
     const llm = scripted(toolCall("list_repos"), text("He has 2 public repos."));
-    const handle = createHandler({ privateSummary: "x", llm, fetch: fakeGitHub().fetch });
+    const handle = createHandler({ privateSummary: "x", sideProjects: "", llm, fetch: fakeGitHub().fetch });
     const res = await handle(ask({ question: "How many repos?" }), ENV);
 
     expect(res.status).toBe(200);
@@ -34,14 +34,14 @@ describe("worker handler", () => {
       calls.push({ url, init });
       return new Response(JSON.stringify({ content: [{ type: "text", text: "Hi" }], stop_reason: "end_turn" }));
     }) as unknown as typeof fetch;
-    const res = await createHandler({ privateSummary: "", fetch: fetchFn })(ask({ question: "hi" }), ENV);
+    const res = await createHandler({ privateSummary: "", sideProjects: "", fetch: fetchFn })(ask({ question: "hi" }), ENV);
 
     expect((await res.json()).answer).toBe("Hi");
     expect(calls[0]!.url).toBe("https://api.anthropic.com/v1/messages");
     expect((calls[0]!.init.headers as Record<string, string>)["x-api-key"]).toBe("test-key");
     const sent = JSON.parse(calls[0]!.init.body as string);
     expect(sent.model).toBe("claude-haiku-5-5");
-    expect(sent.tools).toHaveLength(5);
+    expect(sent.tools).toHaveLength(6);
     expect(sent.tool_choice).toEqual({ type: "auto" });
   });
 
@@ -53,14 +53,14 @@ describe("worker handler", () => {
     ["bad JSON", ask("nope"), 400],
   ])("rejects %s", async (_, req, status) => {
     const llm = scripted();
-    const res = await createHandler({ privateSummary: "", llm })(req, ENV);
+    const res = await createHandler({ privateSummary: "", sideProjects: "", llm })(req, ENV);
     expect(res.status).toBe(status);
     expect(llm.calls).toHaveLength(0);
   });
 
   it("returns 429 when rate limited", async () => {
     const env: Env = { ...ENV, RATE_LIMITER: { limit: async () => ({ success: false }) } };
-    const res = await createHandler({ privateSummary: "", llm: scripted() })(ask({ question: "q" }), env);
+    const res = await createHandler({ privateSummary: "", sideProjects: "", llm: scripted() })(ask({ question: "q" }), env);
     expect(res.status).toBe(429);
   });
 
@@ -68,7 +68,7 @@ describe("worker handler", () => {
     const keys: string[] = [];
     const env: Env = { ...ENV, GLOBAL_LIMITER: { limit: async ({ key }) => (keys.push(key), { success: false }) } };
     const llm = scripted();
-    const res = await createHandler({ privateSummary: "", llm })(ask({ question: "q" }), env);
+    const res = await createHandler({ privateSummary: "", sideProjects: "", llm })(ask({ question: "q" }), env);
     expect(res.status).toBe(429);
     expect(keys).toEqual(["all"]);
     expect(llm.calls).toHaveLength(0);
@@ -77,19 +77,19 @@ describe("worker handler", () => {
   it("applies ALLOWED_REPOS to the tools", async () => {
     const llm = scripted(toolCall("list_repos"), text("ok"));
     const env: Env = { ...ENV, ALLOWED_REPOS: "canvas-deck" };
-    const res = await createHandler({ privateSummary: "", llm, fetch: fakeGitHub().fetch })(ask({ question: "q" }), env);
+    const res = await createHandler({ privateSummary: "", sideProjects: "", llm, fetch: fakeGitHub().fetch })(ask({ question: "q" }), env);
     expect((await res.json()).steps[0].preview).toMatch(/^canvas-deck/);
   });
 
   it("returns 502 when the model fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchFn = (async () => new Response("overloaded", { status: 529 })) as unknown as typeof fetch;
-    const res = await createHandler({ privateSummary: "", fetch: fetchFn })(ask({ question: "q" }), ENV);
+    const res = await createHandler({ privateSummary: "", sideProjects: "", fetch: fetchFn })(ask({ question: "q" }), ENV);
     expect(res.status).toBe(502);
   });
 
   it("answers health, preflight, 404 and 405", async () => {
-    const handle = createHandler({ privateSummary: "" });
+    const handle = createHandler({ privateSummary: "", sideProjects: "" });
     expect(await (await handle(new Request("https://w.test/api/health"), ENV)).json()).toEqual({ ok: true });
     const pre = await handle(new Request("https://w.test/api/ask", { method: "OPTIONS", headers: { origin: ORIGIN } }), ENV);
     expect(pre.status).toBe(204);
